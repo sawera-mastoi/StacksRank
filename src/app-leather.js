@@ -310,17 +310,29 @@ async function dailyCheckIn() {
 
         const [contractAddress, contractName] = CONTRACT_ADDRESSES.FEB_CHECKIN.split('.');
 
-        if (!window.StacksConnect) {
-            throw new Error('StacksConnect global not found. Steps to fix: 1. Unlock Leather Wallet. 2. Refresh Page.');
+        // Try to identify the Connect library or function
+        const connectLib = window.StacksConnect || window.connect;
+        let fn = null;
+
+        if (connectLib && connectLib.openContractCall) {
+            fn = connectLib.openContractCall;
+        } else if (typeof openContractCall === 'function') {
+            // Use the global variable if it was bound successfully earlier
+            fn = openContractCall;
         }
 
-        const openContractCall = window.StacksConnect.openContractCall;
-
-        if (!openContractCall) {
-            throw new Error('openContractCall function missing from StacksConnect.');
+        if (!fn) {
+            // One last attempt to bind globals if they were missed
+            if (bindStacksGlobals()) {
+                fn = window.StacksConnect?.openContractCall || window.connect?.openContractCall || openContractCall;
+            }
         }
 
-        await openContractCall({
+        if (!fn) {
+            throw new Error('Stacks Connect library not initialized. Please ensure the Leather wallet is unlocked and refresh the page.');
+        }
+
+        await fn({
             network,
             contractAddress,
             contractName,
