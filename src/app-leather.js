@@ -2,7 +2,7 @@
 // Using Leather wallet kit for modern wallet connection
 
 // Hardcoded contracts configuration to avoid module import issues in non-module script
-const NETWORK = 'testnet'; // or 'mainnet'
+const NETWORK = 'mainnet'; // or 'mainnet'
 const CONTRACT_ADDRESSES = {
     REPUTATION: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-reputation',
     SWAP: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-swap',

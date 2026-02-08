@@ -2,7 +2,7 @@
 // Update these addresses when deploying to different networks
 
 // Contract addresses on Hiro Sandbox
-export const NETWORK = 'testnet'; // or 'mainnet'
+export const NETWORK = 'mainnet'; // or 'mainnet'
 
 export const CONTRACT_ADDRESSES = {
     REPUTATION: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-reputation',
