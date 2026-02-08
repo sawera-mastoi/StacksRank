@@ -6,7 +6,8 @@ const NETWORK = 'testnet'; // or 'mainnet'
 const CONTRACT_ADDRESSES = {
     REPUTATION: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-reputation',
     SWAP: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-swap',
-    VAULT: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-vault'
+    VAULT: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-vault',
+    FEB_CHECKIN: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.feb-builder-check-in'
 };
 
 
@@ -307,7 +308,7 @@ async function dailyCheckIn() {
         btn.disabled = true;
         btn.textContent = '⏳ Processing...';
 
-        const [contractAddress, contractName] = CONTRACT_ADDRESSES.REPUTATION.split('.');
+        const [contractAddress, contractName] = CONTRACT_ADDRESSES.FEB_CHECKIN.split('.');
 
         // Use Stacks Connect if available for signing, otherwise try Leather directly
         if (openContractCall && appDetails) {
@@ -315,12 +316,12 @@ async function dailyCheckIn() {
                 network,
                 contractAddress,
                 contractName,
-                functionName: 'daily-check-in',
-                functionArgs: [],
+                functionName: 'check-in', // New function name for Feb 2026 event
+                functionArgs: [],         // No args, fee is handled by transfer
                 appDetails,
                 onFinish: (data) => {
                     console.log('✅ Check-in successful!', data);
-                    showNotification('✅ Daily check-in successful! +10 points', 'success');
+                    showNotification('✅ Monthly Check-in successful! +Fees paid', 'success');
                     btn.disabled = false;
                     btn.textContent = '✅ Daily Check-in';
                     loadLeaderboard();

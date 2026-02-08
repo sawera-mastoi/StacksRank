@@ -40,6 +40,36 @@ This project is meticulously crafted to maximize the **tier-ranking criteria** d
 
 ---
 
+## 🏅 Stacks Builder Rewards - How It Works
+
+**StacksRank** is designed to help you maximize your position in the **Stacks Builder Rewards** leaderboard. Here's how the rewards system works:
+
+### 📊 Reward Criteria
+Your leaderboard position is determined by your activity across:
+
+- **🔗 Smart Contract Deployment**: The activity and impact of the smart contracts you've deployed on Stacks
+- **📦 Library Usage**: Use of `@stacks/connect` and `@stacks/transactions` in your repositories  
+- **💻 GitHub Contributions**: Your contributions to public repositories
+
+### 🚀 Getting Started
+
+Stacks Builder Rewards tracks your onchain and GitHub builder activity. Here's how to get started:
+
+1. **Create your Bitcoin L2 wallet** and connect it in the settings on [talent.app](https://talent.app)
+   - **Recommended Bitcoin L2 Wallets**: [Leather](https://leather.io), [Xverse](https://xverse.app), [Asigna](https://asigna.io), [Fordefi](https://fordefi.com)
+
+2. **Connect your GitHub profile** in the settings on [talent.app](https://talent.app)
+   - Note: only contributions to public repositories are tracked
+
+3. **Start building with Stacks**
+   - Deploy high-impact smart contracts
+   - Use `@stacks/connect` and `@stacks/transactions` in your projects
+   - Contribute to public repositories
+
+**StacksRank** showcases all three criteria, making it the perfect portfolio piece for the campaign! 🎯
+
+---
+
 ## ✨ Key Features
 
 - **💎 Next-Gen Wallet Connection**:  

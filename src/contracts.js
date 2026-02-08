@@ -7,7 +7,8 @@ export const NETWORK = 'testnet'; // or 'mainnet'
 export const CONTRACT_ADDRESSES = {
     REPUTATION: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-reputation',
     SWAP: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-swap',
-    VAULT: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-vault'
+    VAULT: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.simple-vault',
+    FEB_CHECKIN: 'SP2F500B8DTRK1EANJQ054BRAB8DDKN6QCMXGNFBT.feb-builder-check-in'
 };
 
 // Network configuration
@@ -65,6 +66,14 @@ export const DEPLOYED_CONTRACTS = {
             getVault: 'get-vault',
             getProposal: 'get-proposal',
             isSigner: 'is-signer'
+        }
+    },
+    febCheckIn: {
+        address: CONTRACT_ADDRESSES.FEB_CHECKIN,
+        explorer: `${EXPLORER_URL[NETWORK]}/txid/${CONTRACT_ADDRESSES.FEB_CHECKIN}`,
+        functions: {
+            checkIn: 'check-in',
+            withdrawFees: 'withdraw-fees'
         }
     }
 };
