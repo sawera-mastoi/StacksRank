@@ -314,13 +314,13 @@ async function dailyCheckIn() {
         let fn = window.StacksConnect?.openContractCall || window.connect?.openContractCall;
 
         if (!fn && typeof openContractCall === 'function') {
-            // Use the global variable if it was bound successfully earlier
             fn = openContractCall;
         }
 
-        if (!fn) {
-            // One last attempt to bind globals if they were missed
-            await new Promise(r => setTimeout(r, 100)); // Small yield
+        // If we still don't have it, but we have Leather, it might be a script loading race condition
+        if (!fn && window.LeatherProvider) {
+            console.warn('Leather provider found but StacksConnect missing. Retrying...');
+            await new Promise(r => setTimeout(r, 500)); // Wait longer
             if (bindStacksGlobals()) {
                 fn = window.StacksConnect?.openContractCall || window.connect?.openContractCall || openContractCall;
             }
