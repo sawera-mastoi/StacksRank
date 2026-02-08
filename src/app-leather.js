@@ -320,10 +320,10 @@ async function dailyCheckIn() {
         // If we still don't have it, but we have Leather, it might be a script loading race condition
         if (!fn && window.LeatherProvider) {
             console.warn('Leather provider found but StacksConnect missing. Retrying...');
-            await new Promise(r => setTimeout(r, 500)); // Wait longer
-            if (bindStacksGlobals()) {
-                fn = window.StacksConnect?.openContractCall || window.connect?.openContractCall || openContractCall;
-            }
+            await new Promise(r => setTimeout(r, 750)); // Wait even longer
+            // Bind again
+            bindStacksGlobals();
+            fn = window.StacksConnect?.openContractCall || window.connect?.openContractCall || openContractCall;
         }
 
         if (!fn) {
