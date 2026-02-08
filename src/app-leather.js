@@ -326,6 +326,7 @@ async function dailyCheckIn() {
             contractName,
             functionName: 'check-in', // New function name for Feb 2026 event
             functionArgs: [],         // No args, fee is handled by transfer
+            postConditionMode: 0x01,  // PostConditionMode.Allow - required for STX transfer
             appDetails,
             onFinish: (data) => {
                 console.log('✅ Check-in successful!', data);
@@ -344,7 +345,8 @@ async function dailyCheckIn() {
 
     } catch (error) {
         console.error('❌ Check-in error:', error);
-        showNotification('❌ Check-in failed', 'error');
+        // Show the actual error message to help debugging
+        showNotification(`❌ Check-in failed: ${error.message || date.toString()}`, 'error');
         const btn = document.getElementById('checkInBtn');
         if (btn) {
             btn.disabled = false;
