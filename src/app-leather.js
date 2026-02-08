@@ -311,18 +311,16 @@ async function dailyCheckIn() {
         const [contractAddress, contractName] = CONTRACT_ADDRESSES.FEB_CHECKIN.split('.');
 
         // Try to identify the Connect library or function
-        const connectLib = window.StacksConnect || window.connect;
-        let fn = null;
+        let fn = window.StacksConnect?.openContractCall || window.connect?.openContractCall;
 
-        if (connectLib && connectLib.openContractCall) {
-            fn = connectLib.openContractCall;
-        } else if (typeof openContractCall === 'function') {
+        if (!fn && typeof openContractCall === 'function') {
             // Use the global variable if it was bound successfully earlier
             fn = openContractCall;
         }
 
         if (!fn) {
             // One last attempt to bind globals if they were missed
+            await new Promise(r => setTimeout(r, 100)); // Small yield
             if (bindStacksGlobals()) {
                 fn = window.StacksConnect?.openContractCall || window.connect?.openContractCall || openContractCall;
             }
