@@ -310,34 +310,37 @@ async function dailyCheckIn() {
 
         const [contractAddress, contractName] = CONTRACT_ADDRESSES.FEB_CHECKIN.split('.');
 
-        // Use Stacks Connect if available for signing, otherwise try Leather directly
-        if (openContractCall && appDetails) {
-            await openContractCall({
-                network,
-                contractAddress,
-                contractName,
-                functionName: 'check-in', // New function name for Feb 2026 event
-                functionArgs: [],         // No args, fee is handled by transfer
-                appDetails,
-                onFinish: (data) => {
-                    console.log('✅ Check-in successful!', data);
-                    showNotification('✅ Monthly Check-in successful! +Fees paid', 'success');
-                    btn.disabled = false;
-                    btn.textContent = '✅ Daily Check-in';
-                    loadLeaderboard();
-                },
-                onCancel: () => {
-                    console.log('❌ User cancelled');
-                    showNotification('❌ Check-in cancelled', 'info');
-                    btn.disabled = false;
-                    btn.textContent = '✅ Daily Check-in';
-                }
-            });
-        } else {
-            // Fallback warning
-            showNotification('❌ Stacks signing library not loaded', 'error');
-            btn.disabled = false;
+        if (!window.StacksConnect) {
+            throw new Error('StacksConnect global not found. Steps to fix: 1. Unlock Leather Wallet. 2. Refresh Page.');
         }
+
+        const openContractCall = window.StacksConnect.openContractCall;
+
+        if (!openContractCall) {
+            throw new Error('openContractCall function missing from StacksConnect.');
+        }
+
+        await openContractCall({
+            network,
+            contractAddress,
+            contractName,
+            functionName: 'check-in', // New function name for Feb 2026 event
+            functionArgs: [],         // No args, fee is handled by transfer
+            appDetails,
+            onFinish: (data) => {
+                console.log('✅ Check-in successful!', data);
+                showNotification('✅ Monthly Check-in successful! +Fees paid', 'success');
+                btn.disabled = false;
+                btn.textContent = '✅ Daily Check-in';
+                loadLeaderboard();
+            },
+            onCancel: () => {
+                console.log('❌ User cancelled');
+                showNotification('❌ Check-in cancelled', 'info');
+                btn.disabled = false;
+                btn.textContent = '✅ Daily Check-in';
+            }
+        });
 
     } catch (error) {
         console.error('❌ Check-in error:', error);
