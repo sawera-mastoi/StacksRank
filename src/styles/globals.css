@@ -505,3 +505,5 @@ p {
 }
 
 /* StacksRank Design System v1.0 Final */
+
+html { scroll-behavior: smooth; }
