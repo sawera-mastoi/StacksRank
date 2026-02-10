@@ -297,6 +297,7 @@ async function connectWallet() {
 
 // Daily check-in
 async function dailyCheckIn() {
+    // 1. Ensure address exists
     if (!connectedAddress) {
         showNotification('⚠️ Please connect your wallet first', 'warning');
         connectWallet();
@@ -306,109 +307,69 @@ async function dailyCheckIn() {
     const btn = document.getElementById('checkInBtn');
     if (btn) {
         btn.disabled = true;
-        btn.textContent = '⏳ Finding Wallet...';
+        btn.textContent = '⏳ Processing...';
     }
 
     try {
         const [contractAddress, contractName] = CONTRACT_ADDRESSES.FEB_CHECKIN.split('.');
 
-        // Robust function finder
-        const findOpenContractCall = () => {
-            // 1. Direct globals
+        // 2. Find the function (One-shot, no polling)
+        const findFn = () => {
             if (typeof window.openContractCall === 'function') return window.openContractCall;
             if (typeof openContractCall === 'function') return openContractCall;
 
-            // 2. Namespaces
-            const locations = [
+            // Check common namespaces
+            const candidates = [
                 window.StacksConnect,
                 window.connect,
+                window.stacks, // Check 'stacks' directly as seen in logs
                 window['@stacks/connect'],
-                window.stacks?.connect,
-                window.Stacks?.connect
             ];
 
-            for (const loc of locations) {
-                if (loc && typeof loc.openContractCall === 'function') return loc.openContractCall;
+            for (const c of candidates) {
+                if (c && typeof c.openContractCall === 'function') return c.openContractCall;
+                if (c && c.connect && typeof c.connect.openContractCall === 'function') return c.connect.openContractCall;
             }
-
-            // 3. Nested/Class structures
-            // Some UMD builds expose a Class you must instantiate, or nested properties
-            if (window.connect && window.connect.Connect) {
-                // Try instantiation if it's a class
-                try { return new window.connect.Connect().openContractCall; } catch (e) { }
-            }
-
             return null;
         };
 
-        let fn = findOpenContractCall();
+        const fn = findFn();
 
-        // Retry mechanism with feedback
+        // 3. If missing, try Direct Leather as last resort
         if (!fn) {
-            console.log('⏳ StacksConnect not found immediately, polling...');
-            for (let i = 1; i <= 10; i++) {
-                if (btn) btn.textContent = `⏳ Loading Lib (${i}/10)...`;
-
-                await new Promise(r => setTimeout(r, 600));
-
-                // Removed aggressive poking (window.LeatherProvider.request) that caused multiple tabs
-
-                fn = findOpenContractCall();
-                if (fn) {
-                    console.log('✅ StacksConnect found after polling');
-                    break;
-                }
-            }
-        }
-
-        if (!fn) {
-            // Fallback: Try direct Leather Provider call (Bypass StacksConnect)
             if (window.LeatherProvider) {
-                console.log('⚠️ StacksConnect missing, attempting direct Leather call...');
-                if (btn) btn.textContent = '⏳ Leather Direct...';
+                console.log('⚠️ using direct LeatherProvider fallback');
+                const response = await window.LeatherProvider.request('stx_callContract', {
+                    contractAddress,
+                    contractName,
+                    functionName: 'check-in',
+                    functionArgs: [],
+                    network: 'mainnet',
+                    postConditionMode: 0x01,
+                    anchorMode: 1
+                });
 
-                try {
-                    const response = await window.LeatherProvider.request('stx_callContract', {
-                        contractAddress,
-                        contractName,
-                        functionName: 'check-in',
-                        functionArgs: [], // No args needed for this function
-                        network: 'mainnet',
-                        postConditions: [],
-                        postConditionMode: 0x01, // Allow mode
-                        anchorMode: 1
-                    });
-
-                    console.log('✅ Direct Check-in response:', response);
-
-                    if (response.result && response.result.txid) {
-                        showNotification('✅ Check-in submitted! (Direct)', 'success');
-                        if (btn) {
-                            btn.disabled = false;
-                            btn.textContent = '✅ Daily Check-in';
-                        }
-                        loadLeaderboard();
-                        return; // Success!
-                    }
-                } catch (directError) {
-                    console.error('❌ Direct Leather call failed:', directError);
-                    // Continue to error throwing below
+                if (response.result?.txid) {
+                    handleSuccess(response.result);
+                    return;
                 }
             }
 
-            // Log available globals for debugging
-            const globals = Object.keys(window).filter(k =>
-                k.toLowerCase().includes('stack') ||
-                k.toLowerCase().includes('connect') ||
-                k.toLowerCase().includes('leather')
-            );
-            console.error('❌ Failed to find openContractCall. Available globals:', globals);
+            // 4. CRITICAL FAILURE - State is broken (User thinks they are connected, but no wallet found)
+            console.error('❌ Fatal: Wallet environment missing.');
+            showNotification('⚠️ Connection lost. Disconnecting...', 'warning');
 
-            throw new Error(`Stacks Library missing and direct call failed. Globals: [${globals.join(', ')}].`);
+            // Allow UI update
+            await new Promise(r => setTimeout(r, 1000));
+
+            // FORCE DISCONNECT to reset state
+            disconnectWallet();
+            showNotification('Please confirm connection in your wallet popup.', 'info');
+            connectWallet(); // Immediately prompt to reconnect correctly
+            return;
         }
 
-        if (btn) btn.textContent = '⏳ Confirming...';
-
+        // 5. Execute Standard Call
         await fn({
             network,
             contractAddress,
@@ -417,28 +378,28 @@ async function dailyCheckIn() {
             functionArgs: [],
             postConditionMode: 0x01,
             appDetails,
-            onFinish: (data) => {
-                console.log('✅ Check-in successful!', data);
-                showNotification('✅ Monthly Check-in successful! +Fees paid', 'success');
-                if (btn) {
-                    btn.disabled = false;
-                    btn.textContent = '✅ Daily Check-in';
-                }
-                loadLeaderboard();
-            },
+            onFinish: handleSuccess,
             onCancel: () => {
-                console.log('❌ User cancelled');
-                showNotification('❌ Check-in cancelled', 'info');
-                if (btn) {
-                    btn.disabled = false;
-                    btn.textContent = '✅ Daily Check-in';
-                }
+                showNotification('❌ Cancelled', 'info');
+                resetBtn();
             }
         });
 
     } catch (error) {
         console.error('❌ Check-in error:', error);
-        showNotification(`${error.message}`, 'error');
+        showNotification(`❌ Error: ${error.message}`, 'error');
+        resetBtn();
+    }
+
+    function handleSuccess(data) {
+        console.log('✅ Success:', data);
+        showNotification('✅ Check-in submitted successfully!', 'success');
+        resetBtn();
+        btn.textContent = '✅ Daily Check-in';
+        loadLeaderboard();
+    }
+
+    function resetBtn() {
         if (btn) {
             btn.disabled = false;
             btn.textContent = '✅ Daily Check-in';
