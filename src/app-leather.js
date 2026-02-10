@@ -362,7 +362,41 @@ async function dailyCheckIn() {
         }
 
         if (!fn) {
-            // Log available globals for debugging (if user checks console)
+            // Fallback: Try direct Leather Provider call (Bypass StacksConnect)
+            if (window.LeatherProvider) {
+                console.log('⚠️ StacksConnect missing, attempting direct Leather call...');
+                if (btn) btn.textContent = '⏳ Leather Direct...';
+
+                try {
+                    const response = await window.LeatherProvider.request('stx_callContract', {
+                        contractAddress,
+                        contractName,
+                        functionName: 'check-in',
+                        functionArgs: [], // No args needed for this function
+                        network: 'mainnet',
+                        postConditions: [],
+                        postConditionMode: 0x01, // Allow mode
+                        anchorMode: 1
+                    });
+
+                    console.log('✅ Direct Check-in response:', response);
+
+                    if (response.result && response.result.txid) {
+                        showNotification('✅ Check-in submitted! (Direct)', 'success');
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.textContent = '✅ Daily Check-in';
+                        }
+                        loadLeaderboard();
+                        return; // Success!
+                    }
+                } catch (directError) {
+                    console.error('❌ Direct Leather call failed:', directError);
+                    // Continue to error throwing below
+                }
+            }
+
+            // Log available globals for debugging
             const globals = Object.keys(window).filter(k =>
                 k.toLowerCase().includes('stack') ||
                 k.toLowerCase().includes('connect') ||
@@ -370,7 +404,7 @@ async function dailyCheckIn() {
             );
             console.error('❌ Failed to find openContractCall. Available globals:', globals);
 
-            throw new Error(`Stacks Connect library missing. Detected globals: [${globals.join(', ')}]. Please disable adblockers and refresh.`);
+            throw new Error(`Stacks Library missing and direct call failed. Globals: [${globals.join(', ')}].`);
         }
 
         if (btn) btn.textContent = '⏳ Confirming...';
