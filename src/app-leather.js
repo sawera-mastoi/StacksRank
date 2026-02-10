@@ -360,30 +360,26 @@ async function dailyCheckIn() {
         if (!fn) {
             if (window.LeatherProvider) {
                 console.log('⚠️ using direct LeatherProvider fallback');
-                // Direct call bypasses need for @stacks/connect
                 const response = await window.LeatherProvider.request('stx_callContract', {
-                    contractAddress,
-                    contractName,
+                    contract: CONTRACT_ADDRESSES.FEB_CHECKIN,
                     functionName: 'check-in',
                     functionArgs: [],
                     network: 'mainnet',
-                    postConditionMode: 0x01,
-                    anchorMode: 1
+                    postConditionMode: 'allow'
                 });
 
-                if (response.result?.txid) {
+                console.log('✅ Direct Leather response:', response);
+                if (response && response.result) {
                     handleSuccess(response.result);
                     return;
                 }
             }
 
-            // 5. CRITICAL FAILURE - State is broken
-            console.error('❌ Fatal: Wallet environment missing.');
-            showNotification('⚠️ Connection lost. Disconnecting...', 'warning');
-
-            await new Promise(r => setTimeout(r, 1000));
+            // 5. CRITICAL FAILURE
+            console.error('❌ Fatal: No wallet method available.');
+            showNotification('⚠️ Connection lost. Reconnecting...', 'warning');
+            await new Promise(r => setTimeout(r, 500));
             disconnectWallet();
-            showNotification('Please confirm connection in your wallet popup.', 'info');
             connectWallet();
             return;
         }
