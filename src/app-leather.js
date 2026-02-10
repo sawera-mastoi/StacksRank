@@ -303,31 +303,45 @@ async function dailyCheckIn() {
         return;
     }
 
-    try {
-        const btn = document.getElementById('checkInBtn');
+    const btn = document.getElementById('checkInBtn');
+    if (btn) {
         btn.disabled = true;
         btn.textContent = '⏳ Processing...';
+    }
 
+    try {
         const [contractAddress, contractName] = CONTRACT_ADDRESSES.FEB_CHECKIN.split('.');
 
-        // Try to identify the Connect library or function
-        let fn = window.StacksConnect?.openContractCall || window.connect?.openContractCall;
+        // Helper to find the function
+        const findOpenContractCall = () => {
+            return window.StacksConnect?.openContractCall ||
+                window.connect?.openContractCall ||
+                (typeof openContractCall !== 'undefined' ? openContractCall : null);
+        };
 
-        if (!fn && typeof openContractCall === 'function') {
-            fn = openContractCall;
-        }
+        let fn = findOpenContractCall();
 
-        // If we still don't have it, but we have Leather, it might be a script loading race condition
-        if (!fn && window.LeatherProvider) {
-            console.warn('Leather provider found but StacksConnect missing. Retrying...');
-            await new Promise(r => setTimeout(r, 750)); // Wait even longer
-            // Bind again
-            bindStacksGlobals();
-            fn = window.StacksConnect?.openContractCall || window.connect?.openContractCall || openContractCall;
+        // Retry mechanism if function not found
+        if (!fn) {
+            console.log('⏳ StacksConnect not found immediately, polling...');
+            for (let i = 0; i < 10; i++) { // Poll for up to 5 seconds
+                await new Promise(r => setTimeout(r, 500));
+                bindStacksGlobals(); // Try binding again
+                fn = findOpenContractCall();
+                if (fn) {
+                    console.log('✅ StacksConnect found after polling');
+                    break;
+                }
+            }
         }
 
         if (!fn) {
-            throw new Error('Stacks Connect library not initialized. Please ensure the Leather wallet is unlocked and refresh the page.');
+            // Last resort: Check if Leather is active and guide user
+            if (window.LeatherProvider) {
+                throw new Error('Stacks Connect library failed to load. Please refresh the page and try again.');
+            } else {
+                throw new Error('Wallet not detected. Please install Leather.');
+            }
         }
 
         await fn({
@@ -341,23 +355,26 @@ async function dailyCheckIn() {
             onFinish: (data) => {
                 console.log('✅ Check-in successful!', data);
                 showNotification('✅ Monthly Check-in successful! +Fees paid', 'success');
-                btn.disabled = false;
-                btn.textContent = '✅ Daily Check-in';
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '✅ Daily Check-in';
+                }
                 loadLeaderboard();
             },
             onCancel: () => {
                 console.log('❌ User cancelled');
                 showNotification('❌ Check-in cancelled', 'info');
-                btn.disabled = false;
-                btn.textContent = '✅ Daily Check-in';
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '✅ Daily Check-in';
+                }
             }
         });
 
     } catch (error) {
         console.error('❌ Check-in error:', error);
         // Show the actual error message to help debugging
-        showNotification(`❌ Check-in failed: ${error.message || date.toString()}`, 'error');
-        const btn = document.getElementById('checkInBtn');
+        showNotification(`❌ Check-in failed: ${error.message}`, 'error');
         if (btn) {
             btn.disabled = false;
             btn.textContent = '✅ Daily Check-in';
