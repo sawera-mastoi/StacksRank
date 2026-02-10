@@ -748,3 +748,4 @@ console.log('✨ StacksRank with Leather wallet ready!');
 // Verified for Stacks Mainnet Deployment
 
 /** Main App Logic */
+console.info('Starting...');
