@@ -313,32 +313,54 @@ async function dailyCheckIn() {
     try {
         const [contractAddress, contractName] = CONTRACT_ADDRESSES.FEB_CHECKIN.split('.');
 
-        // 2. Find the function (One-shot, no polling)
-        const findFn = () => {
+        // 2. Ensure Network is initialized (Critical Fix)
+        if (!network) {
+            console.warn('⚠️ Network uninitialized. Creating fallback...');
+            // Create a minimal StacksMainnet object if the library failed to load
+            network = {
+                isMainnet: () => true,
+                getTransferFeeEstimateApiUrl: () => 'https://api.hiro.so/v2/fees/transfer',
+                chainId: 0x80000000,
+                coreApiUrl: 'https://api.hiro.so',
+                bnsLookupUrl: 'https://api.hiro.so/v1/names',
+            };
+        }
+
+        // 3. Find the function (One-shot)
+        const findOpenContractCall = () => {
+            // Direct checks
             if (typeof window.openContractCall === 'function') return window.openContractCall;
             if (typeof openContractCall === 'function') return openContractCall;
 
-            // Check common namespaces
+            // Common namespaces
+            const deepCheck = (obj) => {
+                if (!obj) return null;
+                if (typeof obj.openContractCall === 'function') return obj.openContractCall;
+                if (obj.connect && typeof obj.connect.openContractCall === 'function') return obj.connect.openContractCall;
+                return null;
+            };
+
             const candidates = [
                 window.StacksConnect,
                 window.connect,
-                window.stacks, // Check 'stacks' directly as seen in logs
+                window.stacks,
                 window['@stacks/connect'],
             ];
 
             for (const c of candidates) {
-                if (c && typeof c.openContractCall === 'function') return c.openContractCall;
-                if (c && c.connect && typeof c.connect.openContractCall === 'function') return c.connect.openContractCall;
+                const res = deepCheck(c);
+                if (res) return res;
             }
             return null;
         };
 
-        const fn = findFn();
+        const fn = findOpenContractCall();
 
-        // 3. If missing, try Direct Leather as last resort
+        // 4. If standard library function is missing, try Direct Leather as failover
         if (!fn) {
             if (window.LeatherProvider) {
                 console.log('⚠️ using direct LeatherProvider fallback');
+                // Direct call bypasses need for @stacks/connect
                 const response = await window.LeatherProvider.request('stx_callContract', {
                     contractAddress,
                     contractName,
@@ -355,21 +377,20 @@ async function dailyCheckIn() {
                 }
             }
 
-            // 4. CRITICAL FAILURE - State is broken (User thinks they are connected, but no wallet found)
+            // 5. CRITICAL FAILURE - State is broken
             console.error('❌ Fatal: Wallet environment missing.');
             showNotification('⚠️ Connection lost. Disconnecting...', 'warning');
 
-            // Allow UI update
             await new Promise(r => setTimeout(r, 1000));
-
-            // FORCE DISCONNECT to reset state
             disconnectWallet();
             showNotification('Please confirm connection in your wallet popup.', 'info');
-            connectWallet(); // Immediately prompt to reconnect correctly
+            connectWallet();
             return;
         }
 
-        // 5. Execute Standard Call
+        // 6. Execute Standard Call
+        console.log('🚀 Invoking StacksConnect with:', { contractAddress, contractName, network: !!network });
+
         await fn({
             network,
             contractAddress,
@@ -387,7 +408,16 @@ async function dailyCheckIn() {
 
     } catch (error) {
         console.error('❌ Check-in error:', error);
-        showNotification(`❌ Error: ${error.message}`, 'error');
+
+        // Robust Error Handling for "undefined" errors
+        let msg = 'Unknown error occurred.';
+        if (error) {
+            if (typeof error === 'string') msg = error;
+            else if (error.message) msg = error.message;
+            else msg = JSON.stringify(error);
+        }
+
+        showNotification(`❌ Error: ${msg}`, 'error');
         resetBtn();
     }
 
