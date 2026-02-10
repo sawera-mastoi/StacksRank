@@ -155,3 +155,4 @@ Clone repo and install deps.
 
 ## Usage
 Connect wallet.
+![Badge](url)
