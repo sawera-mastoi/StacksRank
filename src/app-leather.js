@@ -306,27 +306,56 @@ async function dailyCheckIn() {
     const btn = document.getElementById('checkInBtn');
     if (btn) {
         btn.disabled = true;
-        btn.textContent = '⏳ Processing...';
+        btn.textContent = '⏳ Finding Wallet...';
     }
 
     try {
         const [contractAddress, contractName] = CONTRACT_ADDRESSES.FEB_CHECKIN.split('.');
 
-        // Helper to find the function
+        // Robust function finder
         const findOpenContractCall = () => {
-            return window.StacksConnect?.openContractCall ||
-                window.connect?.openContractCall ||
-                (typeof openContractCall !== 'undefined' ? openContractCall : null);
+            // 1. Direct globals
+            if (typeof window.openContractCall === 'function') return window.openContractCall;
+            if (typeof openContractCall === 'function') return openContractCall;
+
+            // 2. Namespaces
+            const locations = [
+                window.StacksConnect,
+                window.connect,
+                window['@stacks/connect'],
+                window.stacks?.connect,
+                window.Stacks?.connect
+            ];
+
+            for (const loc of locations) {
+                if (loc && typeof loc.openContractCall === 'function') return loc.openContractCall;
+            }
+
+            // 3. Nested/Class structures
+            // Some UMD builds expose a Class you must instantiate, or nested properties
+            if (window.connect && window.connect.Connect) {
+                // Try instantiation if it's a class
+                try { return new window.connect.Connect().openContractCall; } catch (e) { }
+            }
+
+            return null;
         };
 
         let fn = findOpenContractCall();
 
-        // Retry mechanism if function not found
+        // Retry mechanism with feedback
         if (!fn) {
             console.log('⏳ StacksConnect not found immediately, polling...');
-            for (let i = 0; i < 10; i++) { // Poll for up to 5 seconds
-                await new Promise(r => setTimeout(r, 500));
-                bindStacksGlobals(); // Try binding again
+            for (let i = 1; i <= 10; i++) {
+                if (btn) btn.textContent = `⏳ Loading Lib (${i}/10)...`;
+
+                await new Promise(r => setTimeout(r, 600));
+
+                // Try requesting it (sometimes triggers injection)
+                if (window.LeatherProvider) {
+                    try { window.LeatherProvider.request('getAddresses'); } catch (e) { }
+                }
+
                 fn = findOpenContractCall();
                 if (fn) {
                     console.log('✅ StacksConnect found after polling');
@@ -336,21 +365,26 @@ async function dailyCheckIn() {
         }
 
         if (!fn) {
-            // Last resort: Check if Leather is active and guide user
-            if (window.LeatherProvider) {
-                throw new Error('Stacks Connect library failed to load. Please refresh the page and try again.');
-            } else {
-                throw new Error('Wallet not detected. Please install Leather.');
-            }
+            // Log available globals for debugging (if user checks console)
+            const globals = Object.keys(window).filter(k =>
+                k.toLowerCase().includes('stack') ||
+                k.toLowerCase().includes('connect') ||
+                k.toLowerCase().includes('leather')
+            );
+            console.error('❌ Failed to find openContractCall. Available globals:', globals);
+
+            throw new Error(`Stacks Connect library missing. Detected globals: [${globals.join(', ')}]. Please disable adblockers and refresh.`);
         }
+
+        if (btn) btn.textContent = '⏳ Confirming...';
 
         await fn({
             network,
             contractAddress,
             contractName,
-            functionName: 'check-in', // New function name for Feb 2026 event
-            functionArgs: [],         // No args, fee is handled by transfer
-            postConditionMode: 0x01,  // PostConditionMode.Allow - required for STX transfer
+            functionName: 'check-in',
+            functionArgs: [],
+            postConditionMode: 0x01,
             appDetails,
             onFinish: (data) => {
                 console.log('✅ Check-in successful!', data);
@@ -373,8 +407,7 @@ async function dailyCheckIn() {
 
     } catch (error) {
         console.error('❌ Check-in error:', error);
-        // Show the actual error message to help debugging
-        showNotification(`❌ Check-in failed: ${error.message}`, 'error');
+        showNotification(`${error.message}`, 'error');
         if (btn) {
             btn.disabled = false;
             btn.textContent = '✅ Daily Check-in';
