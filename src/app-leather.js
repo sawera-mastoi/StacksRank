@@ -351,10 +351,7 @@ async function dailyCheckIn() {
 
                 await new Promise(r => setTimeout(r, 600));
 
-                // Try requesting it (sometimes triggers injection)
-                if (window.LeatherProvider) {
-                    try { window.LeatherProvider.request('getAddresses'); } catch (e) { }
-                }
+                // Removed aggressive poking (window.LeatherProvider.request) that caused multiple tabs
 
                 fn = findOpenContractCall();
                 if (fn) {
