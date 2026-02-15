@@ -143,3 +143,5 @@
 )
 
 ;; CONTRACT-OPTIMIZATION: Added detailed comments for clarity scanning.
+
+(define-constant ERR-NOT-AUTHORIZED (err u100))
