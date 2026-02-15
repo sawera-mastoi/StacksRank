@@ -800,3 +800,6 @@ console.log('✨ StacksRank with Leather wallet ready!');
 
 /** Main App Logic */
 console.info('Starting...');
+
+// Imported utils
+// import { truncateAddress } from './utils/formatters';
