@@ -31,3 +31,6 @@ path = "contracts/feb-builder-check-in.clar"
 clarity_version = 2
 epoch = 2.4
 
+
+[repl.analysis]
+check_checker = { trusted_sender = false, trusted_caller = false, callee_filter = false }
