@@ -333,3 +333,9 @@ NEW USER
 ---
 
 **Built for Talent Protocol Stacks Event 2026** 🚀
+
+## System Architecture Diagram
+- **Frontend**: Next.js / Stacks.js
+- **Smart Contracts**: Clarity (Reputation, Swap, Vault)
+- **Blockchain**: Stacks Mainnet (Bitcoin L2)
+- **Integration**: Leather Wallet, Xverse
