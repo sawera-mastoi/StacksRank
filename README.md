@@ -156,3 +156,10 @@ Clone repo and install deps.
 ## Usage
 Connect wallet.
 ![Badge](url)
+
+## 🏆 Verified Status
+![Clarity](https://img.shields.io/badge/Clarity-2.0-purple)
+![Mainnet](https://img.shields.io/badge/Network-Stacks_Mainnet-blue)
+![Verified](https://img.shields.io/badge/Contracts-Verified-green)
+
+Deployed on Stacks Mainnet.
